@@ -32,6 +32,7 @@ input[type=search],input[type=text],input[type=date],select{background:var(--car
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.grid .card{margin:0}
 .k{font-size:12px;color:var(--mute)}.t{font:600 17px/1.45 "Noto Serif SC","Songti SC",serif;margin:3px 0}
 .tag{display:inline-block;background:var(--gs);color:var(--g);font-size:12px;border-radius:6px;padding:1px 8px;margin-right:6px}
+.tag.x{background:var(--line);color:var(--mute)}
 .row{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
 .bm{border:0;background:transparent;font-size:20px;cursor:pointer;color:var(--mute);line-height:1}.bm.on{color:var(--g)}
 .note{background:var(--gs);border-radius:10px;padding:8px 12px;margin-top:10px;font-size:13.5px}
@@ -51,9 +52,9 @@ a.lk{color:var(--g);font-size:13px;text-decoration:none}
 </div>
 <script>
 // [标题, 作者, 发表场所, 年份, 类型(会/刊), 方向, 经典(1), 要点]
-var P=[];
+var P=[],V={checked:"",items:[]};
 var TOP=["全部","语音翻译","无监督翻译","自监督表示","无监督语音识别","音素转写","多语言语音"];
-var VIEWS=[["overview","总览"],["daily","每日更新"],["library","顶刊 / 顶会文献库"],["classics","经典案例"],["ddl","我的 DDL"],["saved","我的收藏"]];
+var VIEWS=[["overview","总览"],["daily","每日更新"],["library","顶刊 / 顶会文献库"],["classics","经典案例"],["submit","论文投稿"],["ddl","我的 DDL"],["saved","我的收藏"]];
 var K="manchu-lit-v1",S={saved:[],ddl:[]};
 try{var r=localStorage.getItem(K);if(r)S=JSON.parse(r)}catch(e){}
 S.notes=S.notes||{};function sv(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
@@ -68,15 +69,26 @@ h+='<div class="cur">当前课题<br><b>满语无监督语音翻译</b></div>';d
 function head(bc,t,s){return '<div class="bc">个人空间 › '+bc+'</div><h1>'+t+'</h1><p class="sub">'+s+'</p>'}
 var note='<div class="warn">本库只收录已正式发表的会议或期刊版本，不收 arXiv 预印本。条目请以出版方页面为准，可通过右下角的 Scholar 链接核对。</div>';
 function lib(list,empty){var h="";list.forEach(function(x){h+=card(x[0],x[1],0)});return h||'<div class="card k">'+empty+'</div>'}
+function dleft(d){return Math.ceil((new Date(d+"T23:59:59")-new Date())/864e5)}
+function nm1(){var n=new Date(),m=new Date(n.getFullYear(),n.getMonth()+1,1),z=function(x){return(x<10?"0":"")+x};return m.getFullYear()+"-"+z(m.getMonth()+1)+"-01"}
+function vlist(){return V.items.map(function(v,i){var d=v.rule=="monthly1"?nm1():v.deadline,st;
+if(v.closed||(d&&dleft(d)<0))st="closed";else if(d)st="open";else st="rolling";
+return{v:v,i:i,d:d,st:st,n:d?dleft(d):0}}).sort(function(a,b){var o={open:0,rolling:1,closed:2};if(o[a.st]!=o[b.st])return o[a.st]-o[b.st];return a.st=="closed"?(b.d||"").localeCompare(a.d||""):a.n-b.n})}
+function vcard(x){var v=x.v,tag=x.st=="closed"?'<span class="tag x">已截止</span>':x.st=="open"?'<span class="tag">可投递 · 还剩 '+x.n+' 天</span>':'<span class="tag">常年接收</span>';
+var dl=x.st=="rolling"?"没有固定截稿日，随时可投。":x.d?(v.rule=="monthly1"?"下一轮截稿：":"截稿：")+x.d+(v.tz?"（"+E(v.tz)+"）":""):"新稿已无法投递。";
+return'<div class="card"><div class="row"><div><div class="k">'+E(v.kind)+' · '+E(v.where||"")+'</div><div class="t">'+E(v.name)+'</div><div class="k">'+E(v.full)+'</div></div><div>'+tag+'</div></div><div style="margin-top:6px"><b>'+dl+'</b></div>'+(v.extra?'<div class="k">'+E(v.extra)+'</div>':'')+'<div class="note">适合度 '+"★".repeat(v.fit)+"☆".repeat(3-v.fit)+'（我的判断，仅供参考）：'+E(v.fitNote)+'</div><div style="margin-top:8px"><a class="lk" target="_blank" rel="noopener" href="'+E(v.url)+'">官网 ↗</a>'+(x.st=="open"?' &nbsp; <button class="chip" data-nm="'+E(v.name)+'" data-dd="'+x.d+'">加入我的 DDL</button>':'')+' &nbsp; <span class="k">来源：'+E(v.src)+'</span></div></div>'}
+function soon(){var o=vlist().filter(function(x){return x.st=="open"}).slice(0,4);if(!o.length)return"";return'<h2 style="font:600 20px \'Noto Serif SC\',serif">近期可投递</h2>'+o.map(function(x){return'<div class="card"><div class="row"><div><div class="t">'+E(x.v.name)+'</div><div class="k">截稿 '+x.d+'</div></div><span class="tag">还剩 '+x.n+' 天</span></div></div>'}).join("")+'<p><a class="lk" href="#submit">查看全部投稿信息 →</a></p>'}
 function recent(){var d="";P.forEach(function(p){if(p[8]&&p[8]>d)d=p[8]});if(!d)return'<div class="card k">每天自动更新后，这里会显示最近新增的论文。</div>';var l=[];P.forEach(function(p,i){if(p[8]==d)l.push([p,i])});return'<h2 style="font:600 20px \'Noto Serif SC\',serif">最近新增 · '+d+'（'+l.length+' 篇）</h2><div class="grid">'+l.slice(0,4).map(function(x){return card(x[0],x[1],0)}).join("")+'</div><p><a class="lk" href="#daily">查看每日更新 →</a></p>'}
 function view(){var v=(location.hash||"#overview").slice(1);if(!VIEWS.some(function(x){return x[0]==v}))v="overview";nav(v);
 var m=document.getElementById("main"),h="";
 var all=P.map(function(p,i){return[p,i]});
 if(v=="overview"){var cl=all.filter(function(x){return x[0][6]}),hui=P.filter(function(p){return p[4]=="会"}).length;
-h=head("总览","我的研究看板","让每一条线索都有出处，让每一步研究都有方向。")+'<div class="card" style="background:var(--gs)"><div class="k">当前课题</div><div class="t">满语无监督语音翻译：在缺少平行数据的条件下，把满语语音翻译成目标语言</div></div><div class="stats"><div class="card"><b>'+P.length+'</b>收录论文</div><div class="card"><b>'+hui+'</b>顶会</div><div class="card"><b>'+(P.length-hui)+'</b>顶刊</div><div class="card"><b>'+cl.length+'</b>经典案例</div><div class="card"><b>'+S.saved.length+'</b>我的收藏</div></div>'+note+recent()+'<h2 style="font:600 20px \'Noto Serif SC\',serif">从这些经典读起</h2><div class="grid">'+cl.slice(0,6).map(function(x){return card(x[0],x[1],0)}).join("")+'</div>'}
+h=head("总览","我的研究看板","让每一条线索都有出处，让每一步研究都有方向。")+'<div class="card" style="background:var(--gs)"><div class="k">当前课题</div><div class="t">满语无监督语音翻译：在缺少平行数据的条件下，把满语语音翻译成目标语言</div></div><div class="stats"><div class="card"><b>'+P.length+'</b>收录论文</div><div class="card"><b>'+hui+'</b>顶会</div><div class="card"><b>'+(P.length-hui)+'</b>顶刊</div><div class="card"><b>'+cl.length+'</b>经典案例</div><div class="card"><b>'+S.saved.length+'</b>我的收藏</div></div>'+note+soon()+recent()+'<h2 style="font:600 20px \'Noto Serif SC\',serif">从这些经典读起</h2><div class="grid">'+cl.slice(0,6).map(function(x){return card(x[0],x[1],0)}).join("")+'</div>'}
 else if(v=="daily"){var ds=[];P.forEach(function(p){if(p[8]&&ds.indexOf(p[8])<0)ds.push(p[8])});ds.sort().reverse();if(!F.day||ds.indexOf(F.day)<0)F.day=ds[0]||"";
 var dl=all.filter(function(x){return F.day&&x[0][8]==F.day});
 h=head("每日更新","每日更新","选一天，查看当天新增的论文和创新点线索。")+note+(ds.length?'<div class="bar"><select id="dsel">'+ds.map(function(d){return'<option'+(d==F.day?' selected':'')+'>'+d+'</option>'}).join("")+'</select><span class="k">当天新增 '+dl.length+' 篇</span></div>'+dl.map(function(x){return card(x[0],x[1],0)}).join(""):'<div class="card k">还没有自动新增的论文。工作流运行之后，这里会按日期显示每天新增的内容。</div>')}
+else if(v=="submit"){var vl=vlist(),nc=vl.filter(function(x){return x.st=="closed"}).length,no=vl.filter(function(x){return x.st!="closed"}).length;
+h=head("论文投稿","论文投稿","哪些会议和期刊现在还能投，离截稿还有多久。")+'<div class="warn">截稿日期按各会议官网整理，最后核对：'+E(V.checked||"未知")+'。日期随时可能调整，投稿前请务必再看一眼官网。</div><div class="k" style="margin-bottom:10px">目前可投递 '+no+' 个，已截止 '+nc+' 个</div>'+vl.map(vcard).join("")}
 else if(v=="library"){var l=all.filter(function(x){var p=x[0];return(F.type=="全部"||p[4]==F.type)&&(F.topic=="全部"||p[5]==F.topic)&&(!F.q||(p[0]+p[1]+p[2]+p[7]).toLowerCase().indexOf(F.q.toLowerCase())>=0)});
 l.sort(function(a,b){return(b[0][8]||"").localeCompare(a[0][8]||"")});h=head("顶刊 / 顶会","顶刊 / 顶会文献库","只收正式发表版本，按方向和类型筛选。")+note+'<div class="bar"><input type="search" class="grow" id="q" placeholder="搜索标题、作者或会议…" value="'+E(F.q)+'">'+["全部","会","刊"].map(function(t){return'<button class="chip'+(F.type==t?' on':'')+'" data-t="'+t+'">'+(t=="全部"?"全部发表":t=="会"?"顶会":"顶刊")+'</button>'}).join("")+'</div><div class="bar">'+TOP.map(function(t){return'<button class="chip'+(F.topic==t?' on':'')+'" data-p="'+t+'">'+t+'</button>'}).join("")+'</div><div class="k" style="margin-bottom:10px">共 '+l.length+' 篇</div><div id="lst">'+lib(l,"没有匹配的论文。")+'</div>'}
 else if(v=="classics"){h=head("经典案例","经典案例","回到奠基之作，建立自己的研究坐标。")+note+'<div class="grid">'+all.filter(function(x){return x[0][6]}).map(function(x){return card(x[0],x[1],1)}).join("")+'</div>'}
@@ -86,11 +98,12 @@ m.innerHTML=h+'<div class="ft">数据保存在本机浏览器中。</div>'}
 document.addEventListener("click",function(e){var t=e.target;
 if(t.dataset.b!==undefined){var i=+t.dataset.b,j=S.saved.indexOf(i);j>=0?S.saved.splice(j,1):S.saved.push(i);sv();view()}
 else if(t.dataset.t){F.type=t.dataset.t;view()}else if(t.dataset.p){F.topic=t.dataset.p;view()}
+else if(t.dataset.nm){if(!S.ddl.some(function(d){return d.t=="投稿："+t.dataset.nm})){S.ddl.push({t:"投稿："+t.dataset.nm,d:t.dataset.dd,x:0});sv()}t.textContent="已加入 ✓"}
 else if(t.id=="da"){var a=document.getElementById("dt").value.trim();if(a){S.ddl.push({t:a,d:document.getElementById("dd").value,x:0});sv();view()}}});
 document.addEventListener("change",function(e){var t=e.target;if(t.id=="dsel"){F.day=t.value;view()}else if(t.dataset.n!==undefined){S.notes[t.dataset.n]=t.value;sv()}else if(t.dataset.d!==undefined){S.ddl[+t.dataset.d].x=t.checked?1:0;sv();view()}});
 document.addEventListener("input",function(e){if(e.target.id=="q"){F.q=e.target.value;var p=e.target.selectionStart;view();var q=document.getElementById("q");q.focus();q.setSelectionRange(p,p)}});
 window.addEventListener("hashchange",view);
-fetch("data/papers.json?"+Date.now()).then(function(r){return r.json()}).then(function(d){P=d}).catch(function(){}).then(view);
+Promise.all([fetch("data/papers.json?"+Date.now()).then(function(r){return r.json()}).then(function(d){P=d}).catch(function(){}),fetch("data/venues.json?"+Date.now()).then(function(r){return r.json()}).then(function(d){V=d}).catch(function(){})]).then(view);
 </script>
 </body>
 </html>
