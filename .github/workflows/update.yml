@@ -2,8 +2,8 @@ name: 每日更新文献并发布
 
 on:
   schedule:
-    - cron: "0 1 * * *"
-  workflow_dispatch:
+    - cron: "0 1 * * *"   # 每天 UTC 01:00，即北京时间 09:00
+  workflow_dispatch:       # 允许在 Actions 页面手动运行
   push:
     branches: [main]
 
@@ -30,6 +30,9 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取新论文
+        continue-on-error: true   # 抓取失败也照常发布现有内容
+        env:
+          OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python scripts/fetch_papers.py
 
       - name: 提交数据变化
