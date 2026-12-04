@@ -88,6 +88,17 @@ def norm(t):
     return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", t.lower()).strip()
 
 
+CUES = re.compile(r"\b(we (propose|introduce|present|develop|show|find|demonstrate)|novel|new (method|approach|framework|model)|outperform\w*|state-of-the-art|first)\b", re.I)
+
+
+def hint(w):
+    """从摘要里挑出含“提出/新方法/优于”等线索词的句子，作为创新点线索（原文节选，非总结）。"""
+    inv = w.get("abstract_inverted_index") or {}
+    words = sorted((i, wd) for wd, idxs in inv.items() for i in idxs)
+    sents = re.split(r"(?<=[.!?])\s+", " ".join(wd for _, wd in words))
+    return " ".join([s for s in sents if CUES.search(s)][:2])[:400]
+
+
 def parse(w, topic, today):
     if w.get("is_paratext") or w.get("type") in BAD_TYPES:
         return None
@@ -103,8 +114,8 @@ def parse(w, topic, today):
     names = [n for n in names if n]
     authors = (names[0] + (" 等" if len(names) > 1 else "")) if names else "未知"
     link = next((u for u in (w.get("doi"), (w.get("primary_location") or {}).get("landing_page_url")) if u and u.startswith("https://")), "")
-    # [标题, 作者, 场所, 年份, 类型, 方向, 经典, 要点, 新增日期, 链接]
-    return [title, authors, m[0], int(w["publication_year"]), m[1], topic, 0, "自动抓取，待阅读。", today, link]
+    # [标题, 作者, 场所, 年份, 类型, 方向, 经典, 要点, 新增日期, 链接, 创新点线索]
+    return [title, authors, m[0], int(w["publication_year"]), m[1], topic, 0, "自动抓取，待阅读。", today, link, hint(w)]
 
 
 def main():
@@ -119,7 +130,7 @@ def main():
             "filter": f"from_publication_date:{since}",
             "sort": "publication_date:desc",
             "per-page": 200,
-            "select": "display_name,publication_year,doi,type,is_paratext,primary_location,authorships",
+            "select": "display_name,publication_year,doi,type,is_paratext,primary_location,authorships,abstract_inverted_index",
         }
         if KEY:
             params["api_key"] = KEY
