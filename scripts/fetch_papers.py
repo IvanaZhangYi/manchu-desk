@@ -46,6 +46,7 @@ VENUES = [
     (r"spoken language translation", "IWSLT", "会"),
     (r"interspeech", "Interspeech", "会"),
     (r"icassp|conference on acoustics, speech,? and signal processing", "ICASSP", "会"),
+    (r"speech and language intelligence|audio, speech,? and language intelligence|\basli\b", "IEEE ASLI", "会"),
     (r"automatic speech recognition and understanding", "IEEE ASRU", "会"),
     (r"spoken language technology workshop", "IEEE SLT", "会"),
     (r"international conference on learning representations|^iclr", "ICLR", "会"),
