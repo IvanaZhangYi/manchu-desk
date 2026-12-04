@@ -12,7 +12,15 @@
 "fit": 3,
 "fitNote": "NLP 顶会，适合偏方法和低资源语言的工作；语音类论文可投，但审稿人偏文本。",
 "url": "https://2027.aclweb.org/calls/main/",
-"src": "ACL 2027 官网（已再次核对）"
+"src": "ACL 2027 官网（已再次核对）",
+"checked": "2026-12-04",
+"ccf": "AI/acl",
+"ccfid": "acl27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2027-01-04 23:59:59 UTC-12"
+}
 },
 {
 "name": "Interspeech 2027",
@@ -25,7 +33,15 @@
 "fit": 3,
 "fitNote": "语音领域旗舰会议，和“无监督语音翻译”最对口。",
 "url": "https://interspeech2027.org/",
-"src": "Interspeech 2027 官网"
+"src": "Interspeech 2027 官网",
+"checked": "2026-12-04",
+"ccf": "CG/interspeech",
+"ccfid": "interspeech27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2027-02-10 11:59:59 UTC+0"
+}
 },
 {
 "name": "IWSLT 2027",
@@ -38,7 +54,8 @@
 "fit": 3,
 "fitNote": "专门做口语翻译，和课题最直接相关；去年设有低资源语音翻译赛道，可以关注今年是否延续。",
 "url": "https://iwslt.org/2027/",
-"src": "IWSLT 2027 官网"
+"src": "IWSLT 2027 官网",
+"checked": "2026-12-04"
 },
 {
 "name": "IEEE ASLI 2027",
@@ -51,7 +68,8 @@
 "fit": 3,
 "fitNote": "语音与语言方向的新旗舰会议，原来的 ASRU 和 SLT 不再单独举办。",
 "url": "https://2027.ieeeasli.org/",
-"src": "IEEE SPS 会议日程"
+"src": "IEEE SPS 会议日程",
+"checked": "2026-12-04"
 },
 {
 "name": "LoResMT 2027",
@@ -64,7 +82,8 @@
 "fit": 2,
 "fitNote": "低资源语言翻译对口，但偏文本；适合先把翻译部分写成短文试水。",
 "url": "https://www.loresmt.org/",
-"src": "LoResMT 官网及邮件公告（已交叉核对）"
+"src": "LoResMT 官网及邮件公告（已交叉核对）",
+"checked": "2026-12-04"
 },
 {
 "name": "SLT-Eval 2027",
@@ -77,7 +96,8 @@
 "fit": 1,
 "fitNote": "偏评测方法，如果你的课题有可复用的评测设计才考虑。",
 "url": "https://www.aclweb.org/portal/node/14673",
-"src": "ACL Portal"
+"src": "ACL Portal",
+"checked": "2026-12-04"
 },
 {
 "name": "FLoRes 2027",
@@ -90,7 +110,8 @@
 "fit": 1,
 "fitNote": "与课题关联度一般。",
 "url": "https://flores-workshop.github.io/",
-"src": "LINGUIST List 公告"
+"src": "LINGUIST List 公告",
+"checked": "2026-12-04"
 },
 {
 "name": "ICML 2027",
@@ -103,7 +124,15 @@
 "fit": 1,
 "fitNote": "偏机器学习方法，除非有明确的算法创新，否则匹配度一般。",
 "url": "https://icml.cc/Conferences/2027/CallForPapers",
-"src": "ICML 2027 官网"
+"src": "ICML 2027 官网",
+"checked": "2026-12-04",
+"ccf": "AI/icml",
+"ccfid": "icml27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2027-01-22 23:59:59 AoE"
+}
 },
 {
 "name": "TACL",
@@ -116,7 +145,8 @@
 "fit": 2,
 "fitNote": "审稿快，但对论文完整度和实验充分性要求高，适合有一套完整结果之后。",
 "url": "https://transacl.org/index.php/tacl/about/submissions",
-"src": "TACL 官网"
+"src": "TACL 官网",
+"checked": "2026-12-04"
 },
 {
 "name": "IEEE/ACM TASLP",
@@ -127,7 +157,8 @@
 "fit": 3,
 "fitNote": "语音领域顶刊，适合把会议论文扩展成完整工作。",
 "url": "https://www.google.com/search?q=IEEE+ACM+Transactions+on+Audio+Speech+and+Language+Processing+submission",
-"src": "请到官网确认"
+"src": "请到官网确认",
+"checked": "2026-12-04"
 },
 {
 "name": "ICASSP 2027",
@@ -139,7 +170,15 @@
 "fit": 3,
 "fitNote": "语音方向重要会议，本届已错过。",
 "url": "https://2027.ieeeicassp.org/call-for-papers/",
-"src": "ICASSP 2027 官网"
+"src": "ICASSP 2027 官网",
+"checked": "2026-12-04",
+"ccf": "CG/icassp",
+"ccfid": "icassp27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2026-09-23 23:59:59 UTC-12"
+}
 },
 {
 "name": "ComputEL-10",
@@ -151,7 +190,8 @@
 "fit": 3,
 "fitNote": "主题与濒危语言研究高度对口。",
 "url": "https://computel-workshop.org/computel-10-3/",
-"src": "ComputEL 官网"
+"src": "ComputEL 官网",
+"checked": "2026-12-04"
 },
 {
 "name": "EACL 2027",
@@ -163,7 +203,15 @@
 "fit": 2,
 "fitNote": "已错过。",
 "url": "https://2027.eacl.org/calls/papers/",
-"src": "EACL 2027 官网（已再次核对）"
+"src": "EACL 2027 官网（已再次核对）",
+"checked": "2026-12-04",
+"ccf": "AI/eacl",
+"ccfid": "eacl27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2026-08-03 23:59:59 UTC-12"
+}
 },
 {
 "name": "COLING 2027 / NAACL 2027",
@@ -177,7 +225,15 @@
 "fit": 2,
 "fitNote": "如果你手上没有已评审的论文，这一项可以略过。",
 "url": "https://2027.coling-iccl.org/",
-"src": "COLING 2027 官方征稿通知"
+"src": "COLING 2027 官方征稿通知",
+"checked": "2026-12-04",
+"ccf": "AI/coling",
+"ccfid": "coling27",
+"auto": {
+"source": "ccfddl",
+"synced": "2026-12-04",
+"raw": "2026-12-23 23:59:59 UTC-12"
+}
 },
 {
 "name": "EMNLP 2027",
@@ -189,7 +245,11 @@
 "fit": 2,
 "fitNote": "公布后我会补上。",
 "url": "https://aclrollingreview.org/dates",
-"src": "ARR 日程页"
+"src": "ARR 日程页",
+"checked": "2026-12-04",
+"ccf": "AI/emnlp",
+"ccfid": "emnlp27"
 }
-]
+],
+"synced": "2026-12-04"
 }
