@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""从 DBLP 抓取新发表的论文，追加到 data/papers.json。
+"""从 OpenAlex 抓取新发表的论文，追加到 data/papers.json。
 
-只收录正式发表的会议论文和期刊论文，排除 CoRR（arXiv 预印本）和非论文条目。
+只收录来源在白名单内的正式发表论文（会议/期刊），排除 arXiv 等预印本仓库。
 只用标准库，无需安装依赖。
+OpenAlex 自 2026-02-13 起需要免费 API Key（没有 Key 时每天只有 100 次额度，
+本脚本每次约 7 次请求，也够用）。Key 在 https://openalex.org/settings/api 免费获取。
 """
 import datetime
 import json
@@ -10,17 +12,20 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 DATA = Path(os.environ.get("DATA_PATH") or Path(__file__).resolve().parent.parent / "data" / "papers.json")
-API = "https://dblp.org/search/publ/api"
-YEARS_BACK = int(os.environ.get("YEARS_BACK", "0"))   # 0 = 只抓今年；1 = 今年和去年
-MAX_NEW = int(os.environ.get("MAX_NEW", "300"))       # 单次最多新增条数，防止首次运行刷屏
-SLEEP = float(os.environ.get("SLEEP", "2"))           # 请求间隔（秒），对 DBLP 友好一点
+API = "https://api.openalex.org/works"
+KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
+MAILTO = os.environ.get("OPENALEX_MAILTO", "").strip()
+DAYS_BACK = int(os.environ.get("DAYS_BACK", "90"))   # 回溯天数；首次想多抓一些可设 365
+MAX_NEW = int(os.environ.get("MAX_NEW", "300"))      # 单次最多新增条数
+SLEEP = float(os.environ.get("SLEEP", "1"))
 
-# (检索关键词, 页面里的方向标签)，按需修改
+# (检索短语, 页面里的方向标签)，按需修改
 KEYWORDS = [
     ("unsupervised speech recognition", "无监督语音识别"),
     ("speech translation", "语音翻译"),
@@ -28,50 +33,54 @@ KEYWORDS = [
     ("self-supervised speech", "自监督表示"),
     ("phoneme recognition", "音素转写"),
     ("low-resource speech", "多语言语音"),
-    ("endangered language speech", "多语言语音"),
+    ("endangered language", "多语言语音"),
 ]
 
-# (DBLP venue 的正则, 显示名, 类型：会/刊)，按需增删
+# (来源名称的正则（小写匹配）, 显示名, 类型：会/刊)，越具体的越靠前
 VENUES = [
-    (r"^acl\b", "ACL", "会"), (r"^naacl", "NAACL", "会"), (r"^eacl", "EACL", "会"),
-    (r"^emnlp", "EMNLP", "会"), (r"^coling", "COLING", "会"),
-    (r"^interspeech", "Interspeech", "会"), (r"^icassp", "ICASSP", "会"),
-    (r"^asru", "IEEE ASRU", "会"), (r"^slt\b", "IEEE SLT", "会"),
-    (r"^iclr", "ICLR", "会"), (r"^(neurips|nips)", "NeurIPS", "会"),
-    (r"^icml", "ICML", "会"), (r"^aaai", "AAAI", "会"),
-    (r"^ieee acm trans\. audio speech lang", "IEEE/ACM TASLP", "刊"),
-    (r"^trans\. assoc\. comput\. linguistics", "TACL", "刊"),
-    (r"^comput\. linguistics", "Computational Linguistics", "刊"),
-    (r"^speech commun", "Speech Communication", "刊"),
-    (r"^ieee j\. sel\. top", "IEEE JSTSP", "刊"),
-    (r"^j\. mach\. learn\. res", "JMLR", "刊"),
+    (r"findings.*emnlp|empirical methods in natural language processing", "EMNLP", "会"),
+    (r"findings.*naacl|north american chapter of the association", "NAACL", "会"),
+    (r"findings.*eacl|european chapter of the association", "EACL", "会"),
+    (r"annual meeting of the association for computational linguistics|findings of the association for computational linguistics", "ACL", "会"),
+    (r"international conference on computational linguistics|^coling", "COLING", "会"),
+    (r"spoken language translation", "IWSLT", "会"),
+    (r"interspeech", "Interspeech", "会"),
+    (r"icassp|conference on acoustics, speech,? and signal processing", "ICASSP", "会"),
+    (r"automatic speech recognition and understanding", "IEEE ASRU", "会"),
+    (r"spoken language technology workshop", "IEEE SLT", "会"),
+    (r"international conference on learning representations|^iclr", "ICLR", "会"),
+    (r"neural information processing systems|^neurips", "NeurIPS", "会"),
+    (r"international conference on machine learning(?! and)", "ICML", "会"),
+    (r"aaai conference on artificial intelligence", "AAAI", "会"),
+    (r"transactions on audio, speech,? and language processing", "IEEE/ACM TASLP", "刊"),
+    (r"^transactions of the association for computational linguistics", "TACL", "刊"),
+    (r"^computational linguistics$", "Computational Linguistics", "刊"),
+    (r"^speech communication", "Speech Communication", "刊"),
+    (r"journal of selected topics in signal processing", "IEEE JSTSP", "刊"),
+    (r"^journal of machine learning research", "JMLR", "刊"),
 ]
-OK_TYPES = {"Conference and Workshop Papers", "Journal Articles"}
+BAD_TYPES = {"preprint", "dataset", "paratext", "peer-review", "erratum", "retraction", "editorial", "letter"}
 
 
 def fetch_json(url, tries=3):
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "personal-paper-desk/1.0"})
-            with urllib.request.urlopen(req, timeout=60) as r:
+            headers = {"User-Agent": "personal-paper-desk/1.0" + (f" (mailto:{MAILTO})" if MAILTO else "")}
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
                 return json.load(r)
-        except Exception as e:  # 网络波动时重试
+        except urllib.error.HTTPError as e:
+            print(f"  请求失败（{i + 1}/{tries}）：HTTP {e.code} {e.read()[:200]!r}", file=sys.stderr)
+        except Exception as e:
             print(f"  请求失败（{i + 1}/{tries}）：{e}", file=sys.stderr)
-            time.sleep(5 * (i + 1))
+        time.sleep(3 * (i + 1))
     return None
 
 
-def as_list(x):
-    return x if isinstance(x, list) else [] if x is None else [x]
-
-
-def match_venue(venue):
-    v = (venue or "").strip().lower()
-    if not v or v.startswith("corr"):
-        return None
-    for pat, name, kind in VENUES:
+def match_venue(name):
+    v = (name or "").strip().lower()
+    for pat, disp, kind in VENUES:
         if re.search(pat, v):
-            return name, kind
+            return disp, kind
     return None
 
 
@@ -79,47 +88,54 @@ def norm(t):
     return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", " ", t.lower()).strip()
 
 
-def parse(info, topic, today):
-    if info.get("type") not in OK_TYPES:
+def parse(w, topic, today):
+    if w.get("is_paratext") or w.get("type") in BAD_TYPES:
         return None
-    venue = (as_list(info.get("venue")) or [""])[0]
-    m = match_venue(venue)
-    if not m:
+    src = (w.get("primary_location") or {}).get("source") or {}
+    name = src.get("display_name") or ""
+    if src.get("type") == "repository" or "arxiv" in name.lower():
         return None
-    title = (info.get("title") or "").strip().rstrip(".")
-    if not title or title.lower().startswith(("proceedings", "front matter")):
+    m = match_venue(name)
+    title = (w.get("display_name") or w.get("title") or "").strip().rstrip(".")
+    if not m or not title or not w.get("publication_year"):
         return None
-    names = [re.sub(r"\s\d{4}$", "", a.get("text", "")) for a in as_list((info.get("authors") or {}).get("author"))]
+    names = [((a or {}).get("author") or {}).get("display_name") for a in w.get("authorships") or []]
     names = [n for n in names if n]
     authors = (names[0] + (" 等" if len(names) > 1 else "")) if names else "未知"
-    link = next((u for u in as_list(info.get("ee")) if str(u).startswith("https://")), "")
+    link = next((u for u in (w.get("doi"), (w.get("primary_location") or {}).get("landing_page_url")) if u and u.startswith("https://")), "")
     # [标题, 作者, 场所, 年份, 类型, 方向, 经典, 要点, 新增日期, 链接]
-    return [title, authors, m[0], int(info["year"]), m[1], topic, 0, "自动抓取，待阅读。", today, link]
+    return [title, authors, m[0], int(w["publication_year"]), m[1], topic, 0, "自动抓取，待阅读。", today, link]
 
 
 def main():
     papers = json.loads(DATA.read_text(encoding="utf8")) if DATA.exists() else []
     seen = {norm(p[0]) for p in papers}
-    today = datetime.date.today().isoformat()
-    year = datetime.date.today().year
+    today = datetime.date.today()
+    since = (today - datetime.timedelta(days=DAYS_BACK)).isoformat()
     found, ok = [], 0
     for kw, topic in KEYWORDS:
-        for y in range(year - YEARS_BACK, year + 1):
-            url = API + "?" + urllib.parse.urlencode({"q": f"{kw} {y}", "h": 1000, "format": "json"})
-            print(f"检索：{kw} {y}")
-            data = fetch_json(url)
-            time.sleep(SLEEP)
-            if data is None:
-                continue
-            ok += 1
-            for hit in as_list(((data.get("result") or {}).get("hits") or {}).get("hit")):
-                info = hit.get("info") or {}
-                if str(info.get("year")) != str(y):
-                    continue
-                p = parse(info, topic, today)
-                if p and norm(p[0]) not in seen:
-                    seen.add(norm(p[0]))
-                    found.append(p)
+        params = {
+            "search": f'"{kw}"',
+            "filter": f"from_publication_date:{since}",
+            "sort": "publication_date:desc",
+            "per-page": 200,
+            "select": "display_name,publication_year,doi,type,is_paratext,primary_location,authorships",
+        }
+        if KEY:
+            params["api_key"] = KEY
+        if MAILTO:
+            params["mailto"] = MAILTO
+        print(f"检索：{kw}")
+        data = fetch_json(API + "?" + urllib.parse.urlencode(params))
+        time.sleep(SLEEP)
+        if data is None:
+            continue
+        ok += 1
+        for w in data.get("results") or []:
+            p = parse(w, topic, today.isoformat())
+            if p and norm(p[0]) not in seen:
+                seen.add(norm(p[0]))
+                found.append(p)
     if ok == 0:
         print("所有请求都失败了，本次不更新。", file=sys.stderr)
         sys.exit(1)
