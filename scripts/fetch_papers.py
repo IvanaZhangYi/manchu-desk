@@ -17,6 +17,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+CN = datetime.timezone(datetime.timedelta(hours=8))
 DATA = Path(os.environ.get("DATA_PATH") or Path(__file__).resolve().parent.parent / "data" / "papers.json")
 API = "https://api.openalex.org/works"
 KEY = os.environ.get("OPENALEX_API_KEY", "").strip()
@@ -122,7 +123,7 @@ def parse(w, topic, today):
 def main():
     papers = json.loads(DATA.read_text(encoding="utf8")) if DATA.exists() else []
     seen = {norm(p[0]) for p in papers}
-    today = datetime.date.today()
+    today = datetime.datetime.now(CN).date()  # 用北京时间，GitHub 服务器默认是 UTC，比北京晚 8 小时
     since = (today - datetime.timedelta(days=DAYS_BACK)).isoformat()
     found, ok = [], 0
     for kw, topic in KEYWORDS:
