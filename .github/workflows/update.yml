@@ -2,7 +2,7 @@ name: 每日更新文献并发布
 
 on:
   schedule:
-    - cron: "0 1 * * *"   # 每天 UTC 01:00，即北京时间 09:00
+    - cron: "23 1 * * *"   # 每天 UTC 01:23，即北京时间 09:23（避开整点，减少排队延迟）
   workflow_dispatch:       # 允许在 Actions 页面手动运行
   push:
     branches: [main]
@@ -30,16 +30,24 @@ jobs:
           python-version: "3.12"
 
       - name: 抓取新论文
+        if: github.event_name != 'push'   # 只在定时和手动运行时抓取，避免改文件就消耗接口额度
         continue-on-error: true   # 抓取失败也照常发布现有内容
         env:
           OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
         run: python scripts/fetch_papers.py
 
+      - name: 同步投稿信息
+        if: github.event_name != 'push'
+        continue-on-error: true
+        run: |
+          pip install pyyaml
+          python scripts/update_venues.py
+
       - name: 提交数据变化
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/papers.json
+          git add -A data
           git diff --cached --quiet || (git commit -m "chore: update papers $(date -u +%F)" && git push)
 
       - name: 准备发布目录
