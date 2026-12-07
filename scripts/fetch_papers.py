@@ -64,15 +64,21 @@ VENUES = [
 BAD_TYPES = {"preprint", "dataset", "paratext", "peer-review", "erratum", "retraction", "editorial", "letter"}
 
 
+LAST_ERR = ""
+
+
 def fetch_json(url, tries=3):
+    global LAST_ERR
     for i in range(tries):
         try:
             headers = {"User-Agent": "personal-paper-desk/1.0" + (f" (mailto:{MAILTO})" if MAILTO else "")}
             with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=60) as r:
                 return json.load(r)
         except urllib.error.HTTPError as e:
+            LAST_ERR = f"HTTP {e.code}"
             print(f"  请求失败（{i + 1}/{tries}）：HTTP {e.code} {e.read()[:200]!r}", file=sys.stderr)
         except Exception as e:
+            LAST_ERR = str(e)[:120]
             print(f"  请求失败（{i + 1}/{tries}）：{e}", file=sys.stderr)
         time.sleep(3 * (i + 1))
     return None
@@ -120,12 +126,17 @@ def parse(w, topic, today):
     return [title, authors, m[0], int(w["publication_year"]), m[1], topic, 0, "自动抓取，待阅读。", today, link, hint(w)]
 
 
+def write_status(st):
+    (DATA.parent / "status.json").write_text(json.dumps(st, ensure_ascii=False, indent=0) + "\n", encoding="utf8")
+
+
 def main():
     papers = json.loads(DATA.read_text(encoding="utf8")) if DATA.exists() else []
     seen = {norm(p[0]) for p in papers}
+    status = {"lastRun": datetime.datetime.now(CN).strftime("%Y-%m-%d %H:%M"), "keySet": bool(KEY), "ok": False, "new": 0, "total": len(papers), "queriesOk": 0, "queriesFail": 0, "error": ""}
     today = datetime.datetime.now(CN).date()  # 用北京时间，GitHub 服务器默认是 UTC，比北京晚 8 小时
     since = (today - datetime.timedelta(days=DAYS_BACK)).isoformat()
-    found, ok = [], 0
+    found, ok, fail = [], 0, 0
     for kw, topic in KEYWORDS:
         params = {
             "search": f'"{kw}"',
@@ -142,6 +153,7 @@ def main():
         data = fetch_json(API + "?" + urllib.parse.urlencode(params))
         time.sleep(SLEEP)
         if data is None:
+            fail += 1
             continue
         ok += 1
         for w in data.get("results") or []:
@@ -149,7 +161,9 @@ def main():
             if p and norm(p[0]) not in seen:
                 seen.add(norm(p[0]))
                 found.append(p)
+    status.update(queriesOk=ok, queriesFail=fail, error=LAST_ERR if fail else "")
     if ok == 0:
+        write_status(status)
         print("所有请求都失败了，本次不更新。", file=sys.stderr)
         sys.exit(1)
     found = found[:MAX_NEW]
@@ -157,6 +171,8 @@ def main():
         papers.extend(found)  # 追加到末尾，保证网页里“收藏”的序号不变
         DATA.parent.mkdir(parents=True, exist_ok=True)
         DATA.write_text("[\n" + ",\n".join(json.dumps(p, ensure_ascii=False) for p in papers) + "\n]\n", encoding="utf8")
+    status.update(ok=True, new=len(found), total=len(papers))
+    write_status(status)
     print(f"完成：新增 {len(found)} 篇，共 {len(papers)} 篇。")
 
 
