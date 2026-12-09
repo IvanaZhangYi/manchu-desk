@@ -121,5 +121,6 @@
 ["Spashta Audio-Bench: Unified ASR and TTS Evaluation Framework across Indian Languages", "Bikash Dutta 等", "Interspeech", 2026, "会", "多语言语音", 0, "自动抓取，待阅读。", "2026-12-04", "https://doi.org/10.21437/interspeech.2026-1777"],
 ["Scalable Neural TTS for Latin-Script Low-Resource Languages of Manipur", "Hoomexsun Pangsatabam 等", "Interspeech", 2026, "会", "多语言语音", 0, "自动抓取，待阅读。", "2026-12-04", "https://doi.org/10.21437/interspeech.2026-2304"],
 ["Extreme Few-Shot Phoneme Discovery for Indigenous Australian and Pacific Languages via Typological Transfer Learning", "Prasanth Yadla", "Interspeech", 2026, "会", "多语言语音", 0, "自动抓取，待阅读。", "2026-12-04", "https://doi.org/10.21437/interspeech.2026-284"],
-["Investigating ASR for Low-Intelligibility Dysarthric Speech", "Jinuk Kwon 等", "Interspeech", 2026, "会", "多语言语音", 0, "自动抓取，待阅读。", "2026-12-04", "https://doi.org/10.21437/interspeech.2026-1326"]
+["Investigating ASR for Low-Intelligibility Dysarthric Speech", "Jinuk Kwon 等", "Interspeech", 2026, "会", "多语言语音", 0, "自动抓取，待阅读。", "2026-12-04", "https://doi.org/10.21437/interspeech.2026-1326"],
+["TokAlign++: Advancing Vocabulary Adaptation via Better Token Alignment", "Chong Li 等", "Computational Linguistics", 2026, "刊", "无监督翻译", 0, "自动抓取，待阅读。", "2026-12-09", "https://doi.org/10.1162/coli.a.668", "Texts must be first tokenized into token IDs, which are then input to LLMs. To bridge this gap, we introduce a method named TokAlign++ to improve vocabulary adaptation performance by learning better token alignment lexicon."]
 ]
